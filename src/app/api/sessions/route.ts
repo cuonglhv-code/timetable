@@ -20,13 +20,20 @@ export async function GET(request: NextRequest) {
     const where: Record<string, unknown> = {};
 
     if (user.role === 'TEACHER') {
+      if (!user.teacherId) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
       where.teacherId = user.teacherId;
-    } else {
+    } else if (user.role === 'CENTRE_MANAGER') {
+      if (!user.centreId) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      where.centreId = user.centreId;
+    } else if (user.role === 'CENTRAL_ADMIN' || user.role === 'ACADEMIC_SUPERVISOR') {
       if (centreId) where.centreId = centreId;
       if (teacherId) where.teacherId = teacherId;
-      if (user.role === 'CENTRE_MANAGER' && user.centreId) {
-        where.centreId = user.centreId;
-      }
+    } else {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     if (courseId) where.courseId = courseId;
@@ -58,6 +65,9 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (error instanceof Error && error.message === 'Forbidden') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     return NextResponse.json({ error: 'Failed to fetch sessions' }, { status: 500 });
   }
