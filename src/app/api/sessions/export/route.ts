@@ -1,21 +1,26 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth/authorization';
+import { resolveSessionScope } from '@/lib/auth/session-scope';
 import { parseDate } from '@/lib/utils';
 
 export async function GET(req: Request) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
     const { searchParams } = new URL(req.url);
     const format    = searchParams.get('format') ?? 'csv';   // 'csv'
     const startDate = searchParams.get('startDate');
     const endDate   = searchParams.get('endDate');
     const centreId  = searchParams.get('centreId') ?? undefined;
     const teacherId = searchParams.get('teacherId') ?? undefined;
+    const courseId  = searchParams.get('courseId') ?? undefined;
 
-    const where: Record<string, unknown> = {};
-    if (centreId)  where.centreId  = centreId;
-    if (teacherId) where.teacherId = teacherId;
+    const scope = resolveSessionScope(user, { centreId, teacherId });
+    if (!scope.ok) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    const where: Record<string, unknown> = { ...scope.where };
+    if (courseId) where.courseId = courseId;
     if (startDate || endDate) {
       where.date = {};
       if (startDate) {
@@ -76,6 +81,9 @@ export async function GET(req: Request) {
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (error instanceof Error && error.message === 'Forbidden') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     return NextResponse.json({ error: 'Export failed' }, { status: 500 });
   }
