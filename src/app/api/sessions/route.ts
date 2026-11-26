@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { sessionSchema, filterSchema } from '@/lib/validators';
 import { isTimeOverlap, parseDate } from '@/lib/utils';
 import { requireAuth, canAccessCentre, canDeleteSession, getTeacherSessions } from '@/lib/auth/authorization';
+import { resolveSessionScope } from '@/lib/auth/session-scope';
 import crypto from 'crypto';
 import { logAudit } from '@/lib/audit';
 
@@ -19,22 +20,11 @@ export async function GET(request: NextRequest) {
 
     const where: Record<string, unknown> = {};
 
-    if (user.role === 'TEACHER') {
-      if (!user.teacherId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-      where.teacherId = user.teacherId;
-    } else if (user.role === 'CENTRE_MANAGER') {
-      if (!user.centreId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-      where.centreId = user.centreId;
-    } else if (user.role === 'CENTRAL_ADMIN' || user.role === 'ACADEMIC_SUPERVISOR') {
-      if (centreId) where.centreId = centreId;
-      if (teacherId) where.teacherId = teacherId;
-    } else {
+    const scope = resolveSessionScope(user, { centreId, teacherId });
+    if (!scope.ok) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
+    Object.assign(where, scope.where);
 
     if (courseId) where.courseId = courseId;
     if (searchQuery) {
