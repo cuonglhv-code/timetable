@@ -7,11 +7,12 @@ import { Eye, EyeOff, Loader2, BookOpen, Lock, Mail, ArrowRight } from 'lucide-r
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { LanguageToggle } from '@/components/ui/language-toggle';
 import { useLanguage } from '@/providers/language-provider';
+import { sanitizeCallbackUrl } from '@/lib/auth/access-policy';
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') ?? '/';
+  const callbackUrl = sanitizeCallbackUrl(searchParams.get('callbackUrl'));
   const { tr, lang } = useLanguage();
 
   const [email, setEmail] = useState('');

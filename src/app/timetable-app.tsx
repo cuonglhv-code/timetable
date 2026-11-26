@@ -26,6 +26,7 @@ import type { FilterOptions } from '@/types';
 type ViewType = 'dashboard' | 'timetable' | 'settings';
 
 interface TimetableAppProps {
+  initialView?: 'timetable';
   user: {
     id: string;
     name: string;
@@ -43,10 +44,10 @@ const ROLE_COLORS: Record<string, string> = {
   TEACHER:             '#86efac',
 };
 
-export function TimetableApp({ user }: TimetableAppProps) {
+export function TimetableApp({ user, initialView }: TimetableAppProps) {
   const { tr, lang } = useLanguage();
   const [activeView, setActiveView] = useState<ViewType>(
-    user.role === 'TEACHER' ? 'timetable' : 'dashboard'
+    initialView ?? (user.role === 'TEACHER' ? 'timetable' : 'dashboard')
   );
   
   // Secondary sub-tab states

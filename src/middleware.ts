@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import NextAuth from 'next-auth';
 import { authConfig } from '@/auth.config';
+import { resolveAccessPolicy } from '@/lib/auth/access-policy';
 
 const { auth } = NextAuth(authConfig);
 
@@ -9,24 +10,16 @@ export const config = {
 };
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  
-  // Whitelist public pages, root path, and public API endpoints
-  if (pathname === '/' || pathname.startsWith('/public') || pathname.startsWith('/api/public')) {
-    return NextResponse.next();
-  }
-
-  // Redirect legacy/common /login path to /admin/login
-  if (pathname === '/login') {
-    return NextResponse.redirect(new URL('/admin/login', request.url));
-  }
-
   const session = await auth();
 
-  if (!session?.user) {
-    const loginUrl = new URL('/admin/login', request.url);
-    loginUrl.searchParams.set('callbackUrl', request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+  const decision = resolveAccessPolicy({
+    pathname: request.nextUrl.pathname,
+    search: request.nextUrl.search,
+    authenticated: Boolean(session?.user),
+  });
+
+  if (decision.action === 'redirect') {
+    return NextResponse.redirect(new URL(decision.location, request.url));
   }
 
   return NextResponse.next();
