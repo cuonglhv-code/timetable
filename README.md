@@ -97,6 +97,8 @@
 
 ## 6. Production Deployment / Triển khai Production (Vercel + Supabase)
 
+- **Repository**: `https://github.com/cuonglhv-code/timetable.git` (branch: `main`)
+
 1. Provision a **Supabase** PostgreSQL database and copy the **Transaction** mode connection string (port `6543`).
 2. Configure `DATABASE_URL`, `AUTH_SECRET`, and `AUTH_URL` in Vercel Project Settings (see [`DEPLOYMENT.md`](DEPLOYMENT.md) for full details).
 3. Apply migrations to production:
