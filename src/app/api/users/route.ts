@@ -15,7 +15,7 @@ const createUserSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireRole(['CENTRAL_ADMIN']);
+    await requireRole(['CENTRAL_ADMIN']);
 
     const { searchParams } = new URL(request.url);
     const role = searchParams.get('role') as Role | null;
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireRole(['CENTRAL_ADMIN']);
+    await requireRole(['CENTRAL_ADMIN']);
 
     const body = await request.json();
     const validation = createUserSchema.safeParse(body);

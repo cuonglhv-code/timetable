@@ -36,15 +36,19 @@ describe('Sessions API POST Concurrency and Conflict Handling', () => {
 
   it('should return 409 Conflict if conflict is detected in the transaction', async () => {
     // 1. Mock authorized user
-    (requireAuth as any).mockResolvedValue({
+    vi.mocked(requireAuth).mockResolvedValue({
       id: 'user-1',
+      email: 'manager@jaxtina.test',
       name: 'Manager A',
       role: 'CENTRE_MANAGER',
       centreId: 'centre-1',
+      teacherId: null,
     });
 
     // 2. Mock transaction behavior to return conflict details
-    (prisma.$transaction as any).mockImplementation(async (callback: any) => {
+    vi.mocked(prisma.$transaction).mockImplementation((async (
+      callback: (tx: unknown) => Promise<unknown>,
+    ) => {
       const txMock = {
         classSession: {
           findMany: vi.fn().mockResolvedValue([
@@ -66,7 +70,7 @@ describe('Sessions API POST Concurrency and Conflict Handling', () => {
         },
       };
       return callback(txMock);
-    });
+    }) as unknown as typeof prisma.$transaction);
 
     const body = {
       className: 'New IELTS B',
@@ -93,15 +97,17 @@ describe('Sessions API POST Concurrency and Conflict Handling', () => {
   });
 
   it('should catch database serialization conflict (P2034) and return 409', async () => {
-    (requireAuth as any).mockResolvedValue({
+    vi.mocked(requireAuth).mockResolvedValue({
       id: 'user-1',
+      email: 'manager@jaxtina.test',
       name: 'Manager A',
       role: 'CENTRE_MANAGER',
       centreId: 'centre-1',
+      teacherId: null,
     });
 
     // Mock prisma transaction to throw Prisma code P2034 (Serialization Conflict)
-    (prisma.$transaction as any).mockRejectedValue({
+    vi.mocked(prisma.$transaction).mockRejectedValue({
       code: 'P2034',
       message: 'Transaction failed due to serialization conflict',
     });
@@ -133,7 +139,14 @@ describe('Sessions API POST Concurrency and Conflict Handling', () => {
 
 describe('check-conflict GET Endpoint', () => {
   it('should return no conflicts if required parameters are missing', async () => {
-    (requireAuth as any).mockResolvedValue({ id: 'user-1', role: 'CENTRE_MANAGER' });
+    vi.mocked(requireAuth).mockResolvedValue({
+      id: 'user-1',
+      email: 'manager@jaxtina.test',
+      name: 'Manager A',
+      role: 'CENTRE_MANAGER',
+      centreId: 'centre-1',
+      teacherId: null,
+    });
 
     const req = new NextRequest('http://localhost/api/sessions/check-conflict?date=2026-05-21');
     const res = await checkConflictGET(req);
@@ -143,7 +156,14 @@ describe('check-conflict GET Endpoint', () => {
   });
 
   it('should properly check room conflicts and not match all records when teacherId is omitted', async () => {
-    (requireAuth as any).mockResolvedValue({ id: 'user-1', role: 'CENTRE_MANAGER' });
+    vi.mocked(requireAuth).mockResolvedValue({
+      id: 'user-1',
+      email: 'manager@jaxtina.test',
+      name: 'Manager A',
+      role: 'CENTRE_MANAGER',
+      centreId: 'centre-1',
+      teacherId: null,
+    });
 
     const mockFindMany = vi.fn().mockResolvedValue([
       {
@@ -155,7 +175,9 @@ describe('check-conflict GET Endpoint', () => {
         endTime: '10:00',
       }
     ]);
-    (prisma.classSession.findMany as any).mockImplementation(mockFindMany);
+    vi.mocked(prisma.classSession.findMany).mockImplementation(
+      mockFindMany as unknown as typeof prisma.classSession.findMany,
+    );
 
     const req = new NextRequest('http://localhost/api/sessions/check-conflict?date=2026-05-21&startTime=09:00&endTime=10:30&roomId=room-1');
     const res = await checkConflictGET(req);

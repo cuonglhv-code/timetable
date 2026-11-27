@@ -13,9 +13,18 @@ export interface AccessPolicyInput {
   pathname: string;
   search: string;
   authenticated: boolean;
+  method?: string;
 }
 
 const LEGACY_TIMETABLE_TARGET = '/?view=timetable';
+
+function isPublicReadPath(pathname: string): boolean {
+  return (
+    pathname === '/timetable' ||
+    pathname === '/api/timetable/public' ||
+    pathname.startsWith('/api/timetable/public/')
+  );
+}
 
 /**
  * Accept only same-origin, app-relative destinations. Query strings survive;
@@ -37,6 +46,7 @@ export function resolveAccessPolicy({
   pathname,
   search,
   authenticated,
+  method = 'GET',
 }: AccessPolicyInput): AccessDecision {
   if (pathname === '/login') {
     return { action: 'redirect', location: '/admin/login' };
@@ -50,6 +60,10 @@ export function resolveAccessPolicy({
       action: 'redirect',
       location: `/admin/login?callbackUrl=${encodeURIComponent(LEGACY_TIMETABLE_TARGET)}`,
     };
+  }
+
+  if (method.toUpperCase() === 'GET' && isPublicReadPath(pathname)) {
+    return { action: 'allow' };
   }
 
   if (authenticated) {

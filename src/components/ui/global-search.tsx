@@ -27,7 +27,14 @@ export function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        setOpen(o => !o);
+        setOpen((o) => {
+          const next = !o;
+          if (next) {
+            setQuery('');
+            setActiveIdx(0);
+          }
+          return next;
+        });
       }
       if (e.key === 'Escape') setOpen(false);
     };
@@ -36,7 +43,9 @@ export function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   }, []);
 
   useEffect(() => {
-    if (open) { setTimeout(() => inputRef.current?.focus(), 50); setQuery(''); setActiveIdx(0); }
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
   }, [open]);
 
   const { data: results, isFetching } = useQuery<SearchResult[]>({
@@ -68,7 +77,7 @@ export function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   };
 
   if (!open) return (
-    <button onClick={() => setOpen(true)}
+    <button onClick={() => { setQuery(''); setActiveIdx(0); setOpen(true); }}
             className="btn-ghost px-3 py-2 gap-2 text-sm"
             title="Search (Ctrl+K)">
       <Search className="w-4 h-4" />
@@ -116,7 +125,7 @@ export function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                   {[1,2,3].map(i => <div key={i} className="skeleton h-12 rounded-xl" />)}
                 </div>
               ) : displayResults.length === 0 ? (
-                <div className="p-6 text-center muted text-sm">No results for "{query}"</div>
+                <div className="p-6 text-center muted text-sm">No results for &ldquo;{query}&rdquo;</div>
               ) : (
                 <div className="p-2">
                   {displayResults.map((result, idx) => (

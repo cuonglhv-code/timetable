@@ -520,9 +520,23 @@ function DraggableSessionBlock({
              style={{ color: 'var(--text-primary)' }}>
           {session.className}
         </div>
-        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1"
-             style={{ background: dotColor }}
-             title={`Status: ${status}`} />
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {session.isPublished === false && (
+            <span
+              className="px-1 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border leading-none"
+              style={{
+                background: 'rgba(148,163,184,0.16)',
+                borderColor: 'rgba(148,163,184,0.35)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Draft
+            </span>
+          )}
+          <div className="w-1.5 h-1.5 rounded-full mt-0.5"
+               style={{ background: dotColor }}
+               title={`Status: ${status}`} />
+        </div>
       </div>
         
       {/* Test Day Badge */}

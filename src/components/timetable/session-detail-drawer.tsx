@@ -70,17 +70,27 @@ export function SessionDetailDrawer({ session, onClose }: SessionDetailDrawerPro
                 <span className="w-1.5 h-1.5 rounded-full mr-1.5 inline-block" style={{ background: statusConfig.dot }} />
                 {statusConfig.label}
               </span>
+              <span
+                className="text-xs px-2.5 py-1 rounded-full font-semibold border"
+                style={
+                  session.isPublished === false
+                    ? { background: 'rgba(148,163,184,0.15)', borderColor: 'rgba(148,163,184,0.35)', color: 'var(--text-secondary)' }
+                    : { background: 'rgba(52,211,153,0.12)', borderColor: 'rgba(52,211,153,0.35)', color: '#34d399' }
+                }
+              >
+                {session.isPublished === false ? 'Draft' : 'Published'}
+              </span>
               {session.course.category && (
                 <span className="text-xs px-2 py-0.5 rounded-full"
                       style={{ background: `${session.course.colorHex ?? '#6366f1'}22`, color: session.course.colorHex ?? '#6366f1' }}>
                   {session.course.category}
                 </span>
               )}
-              {(session as any).testType && (
+              {session.testType && (
                 <span className="text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider text-red-600 bg-red-100 dark:text-red-400 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 animate-pulse">
                   {(() => {
                     const labels = { MINI_TEST: 'Mini Test', MID_TEST: 'Mid-term Test', FINAL_TEST: 'Final Exam' };
-                    return labels[(session as any).testType as keyof typeof labels] || 'Test Day';
+                    return labels[session.testType as keyof typeof labels] || 'Test Day';
                   })()}
                 </span>
               )}
@@ -153,10 +163,10 @@ export function SessionDetailDrawer({ session, onClose }: SessionDetailDrawerPro
             </DetailRow>
           )}
 
-          {(session as any).examDownloadUrl && (
+          {session.examDownloadUrl && (
             <DetailRow icon={<FileText className="w-4 h-4 text-emerald-500" />} label="Exam Papers (Print-ready)">
               <a 
-                href={(session as any).examDownloadUrl} 
+                href={session.examDownloadUrl} 
                 target="_blank" 
                 rel="noreferrer"
                 className="text-xs btn-ghost inline-flex items-center gap-1.5 px-3 py-2 rounded-lg font-bold text-emerald-600 hover:text-emerald-700 bg-[rgba(16,185,129,0.08)] dark:bg-[rgba(16,185,129,0.15)] border border-[rgba(16,185,129,0.2)] mt-1 transition-all hover:scale-[1.01]"
@@ -166,10 +176,10 @@ export function SessionDetailDrawer({ session, onClose }: SessionDetailDrawerPro
             </DetailRow>
           )}
 
-          {(session as any).lmsUrl && (
+          {session.lmsUrl && (
             <DetailRow icon={<Clock className="w-4 h-4 text-indigo-500" />} label="Online Test (LMS Link)">
               <a 
-                href={(session as any).lmsUrl} 
+                href={session.lmsUrl} 
                 target="_blank" 
                 rel="noreferrer"
                 className="text-xs btn-ghost inline-flex items-center gap-1.5 px-3 py-2 rounded-lg font-bold text-indigo-600 hover:text-indigo-700 bg-[rgba(99,102,241,0.08)] dark:bg-[rgba(99,102,241,0.15)] border border-[rgba(99,102,241,0.2)] mt-1 transition-all hover:scale-[1.01]"

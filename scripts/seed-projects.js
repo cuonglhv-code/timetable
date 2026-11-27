@@ -1,7 +1,14 @@
-const { PrismaClient } = require('../src/generated/prisma');
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
+import { PrismaClient } from '../src/generated/prisma/index.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import bcrypt from 'bcryptjs';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import crypto from 'crypto';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Load environment variables manually if they are not loaded (for local CLI executions)
 const envPath = path.join(__dirname, '..', '.env');
@@ -30,8 +37,6 @@ function createPrismaClient() {
   console.log(`[Seed Projects] Connecting to ${isPostgres ? 'PostgreSQL' : 'SQLite'} database...`);
 
   if (isPostgres) {
-    const { PrismaPg } = require('@prisma/adapter-pg');
-    const { Pool } = require('pg');
     const pool = new Pool({
       connectionString: databaseUrl,
       max: 5,
@@ -40,7 +45,6 @@ function createPrismaClient() {
     return new PrismaClient({ adapter });
   }
 
-  const { PrismaBetterSqlite3 } = require('@prisma/adapter-better-sqlite3');
   const adapter = new PrismaBetterSqlite3({ url: databaseUrl });
   return new PrismaClient({ adapter });
 }
@@ -56,7 +60,6 @@ async function main() {
 
     if (!user) {
       console.log('No Admin user found. Seeding default Admin...');
-      const bcrypt = require('bcryptjs');
       const hashedPass = await bcrypt.hash('admin123', 10);
       user = await prisma.user.create({
         data: {

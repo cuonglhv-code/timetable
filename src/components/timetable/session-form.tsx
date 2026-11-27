@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, User, Building, DoorOpen, BookOpen, Clock, CalendarDays, Repeat, AlertTriangle } from 'lucide-react';
 import { useCentres } from '@/hooks/use-centres';
@@ -34,6 +34,7 @@ type SessionFormData = {
   testType?: 'MINI_TEST' | 'MID_TEST' | 'FINAL_TEST' | '' | null;
   examDownloadUrl?: string | null;
   lmsUrl?: string | null;
+  isPublished?: boolean;
 };
 
 const WEEKDAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -72,7 +73,7 @@ export function SessionForm({ session, onClose, defaultDate }: SessionFormProps)
     setRecurringError(null);
   };
 
-  const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<SessionFormData>({
+  const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting } } = useForm<SessionFormData>({
     resolver: zodResolver(sessionSchema),
     defaultValues: session
       ? {
@@ -85,10 +86,11 @@ export function SessionForm({ session, onClose, defaultDate }: SessionFormProps)
           startTime: session.startTime,
           endTime: session.endTime,
           notes: session.notes ?? '',
-          sessionNumber: (session as any).sessionNumber ?? null,
-          testType: (session as any).testType ?? '',
-          examDownloadUrl: (session as any).examDownloadUrl ?? '',
-          lmsUrl: (session as any).lmsUrl ?? '',
+          sessionNumber: session.sessionNumber ?? null,
+          testType: (session.testType as SessionFormData['testType']) ?? '',
+          examDownloadUrl: session.examDownloadUrl ?? '',
+          lmsUrl: session.lmsUrl ?? '',
+          isPublished: session.isPublished ?? true,
         }
       : {
           className: '',
@@ -104,13 +106,14 @@ export function SessionForm({ session, onClose, defaultDate }: SessionFormProps)
           testType: '',
           examDownloadUrl: '',
           lmsUrl: '',
+          isPublished: true,
         },
   });
 
-  const selectedCentreId = watch('centreId');
-  const selectedCourseId = watch('courseId');
-  const selectedTestType = watch('testType');
-  const currentClassName = watch('className');
+  const selectedCentreId = useWatch({ control, name: 'centreId' });
+  const selectedCourseId = useWatch({ control, name: 'courseId' });
+  const selectedTestType = useWatch({ control, name: 'testType' });
+  const currentClassName = useWatch({ control, name: 'className' });
 
   // Auto-fill className when course changes
   useEffect(() => {
@@ -140,6 +143,7 @@ export function SessionForm({ session, onClose, defaultDate }: SessionFormProps)
       testType: data.testType || null,
       examDownloadUrl: data.examDownloadUrl ? data.examDownloadUrl.trim() : null,
       lmsUrl: data.lmsUrl ? data.lmsUrl.trim() : null,
+      isPublished: data.isPublished ?? true,
     };
 
     try {
@@ -163,7 +167,7 @@ export function SessionForm({ session, onClose, defaultDate }: SessionFormProps)
             setIsPendingInsert(false);
             return;
           }
-          await createSession.mutateAsync({ ...(formattedData as SessionInput), isRecurring: true, recurringDays, repeatUntil } as any);
+          await createSession.mutateAsync({ ...(formattedData as SessionInput), isRecurring: true, recurringDays, repeatUntil });
           success('Recurring Sessions Created', `Sessions for "${data.className}" scheduled successfully.`);
         } else {
           await createSession.mutateAsync(formattedData as SessionInput);
@@ -414,6 +418,22 @@ export function SessionForm({ session, onClose, defaultDate }: SessionFormProps)
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Publish Visibility */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-glass)' }}>
+            <label htmlFor="session-is-published" className="text-xs font-semibold cursor-pointer select-none" style={{ color: 'var(--text-primary)' }}>
+              {lang === 'vi'
+                ? 'Công khai (hiển thị trên thời khóa biểu công khai)'
+                : 'Published (visible on public timetable)'}
+            </label>
+            <input
+              id="session-is-published"
+              type="checkbox"
+              {...register('isPublished')}
+              disabled={isSubmitting || isPendingInsert}
+              className="h-4 w-4 accent-[var(--brand-primary)] cursor-pointer"
+            />
           </div>
 
           {/* Notes */}

@@ -1,8 +1,14 @@
-const { PrismaClient } = require('../src/generated/prisma');
-const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
+import { PrismaClient } from '../src/generated/prisma/index.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Load environment variables manually if they are not loaded (for local CLI executions)
 const envPath = path.join(__dirname, '..', '.env');
@@ -30,8 +36,6 @@ function createPrismaClient() {
   const isPostgres = databaseUrl.startsWith('postgresql://') || databaseUrl.startsWith('postgres://');
 
   if (isPostgres) {
-    const { PrismaPg } = require('@prisma/adapter-pg');
-    const { Pool } = require('pg');
     const pool = new Pool({
       connectionString: databaseUrl,
       max: 5,
@@ -41,7 +45,6 @@ function createPrismaClient() {
   }
 
   // Fallback to SQLite (better-sqlite3)
-  const { PrismaBetterSqlite3 } = require('@prisma/adapter-better-sqlite3');
   const adapter = new PrismaBetterSqlite3({ url: databaseUrl });
   return new PrismaClient({ adapter });
 }

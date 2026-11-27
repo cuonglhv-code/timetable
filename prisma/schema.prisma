@@ -84,6 +84,7 @@ model ClassSession {
   testType        String?   // MINI_TEST | MID_TEST | FINAL_TEST | null
   examDownloadUrl String?   // Link to printable exam papers
   lmsUrl          String?   // Link to online student LMS tests
+  isPublished     Boolean   @default(true)
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

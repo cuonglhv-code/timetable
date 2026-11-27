@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { roomSchema } from '@/lib/validators';
-import { requireAuth, canAccessCentre, canDelete } from '@/lib/auth/authorization';
+import { requireAuth, canDelete } from '@/lib/auth/authorization';
 
 interface RouteParams {
   params: Promise<{ id: string }>;

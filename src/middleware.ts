@@ -16,6 +16,7 @@ export async function middleware(request: NextRequest) {
     pathname: request.nextUrl.pathname,
     search: request.nextUrl.search,
     authenticated: Boolean(session?.user),
+    method: request.method,
   });
 
   if (decision.action === 'redirect') {

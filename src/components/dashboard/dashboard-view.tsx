@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Calendar, Users, Zap, TrendingUp, ArrowRight, Clock,
-  AlertTriangle, Activity, Building2, BookOpen, CheckCircle,
+  Activity, Building2, BookOpen, CheckCircle,
 } from 'lucide-react';
 import { getSessionStatus, formatUTCShort } from '@/lib/utils';
 import { useLanguage } from '@/providers/language-provider';

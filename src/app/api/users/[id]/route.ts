@@ -20,7 +20,7 @@ interface RouteParams {
 
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
-    const user = await requireRole(['CENTRAL_ADMIN']);
+    await requireRole(['CENTRAL_ADMIN']);
     const { id } = await params;
 
     const body = await request.json();
@@ -77,7 +77,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
 export async function DELETE(_request: NextRequest, { params }: RouteParams) {
   try {
-    const user = await requireRole(['CENTRAL_ADMIN']);
+    await requireRole(['CENTRAL_ADMIN']);
     const { id } = await params;
 
     const existing = await prisma.user.findUnique({ where: { id } });

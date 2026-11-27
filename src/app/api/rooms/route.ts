@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { roomSchema } from '@/lib/validators';
-import { requireAuth, canAccessCentre } from '@/lib/auth/authorization';
+import { requireAuth } from '@/lib/auth/authorization';
 
 export async function GET(request: NextRequest) {
   try {

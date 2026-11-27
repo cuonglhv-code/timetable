@@ -302,8 +302,8 @@ function CoursesManager() {
         success('Course Added', `"${name.trim()}" has been added.`);
       }
       resetForm();
-    } catch (err: any) {
-      toastError('Error', err.message);
+    } catch (err: unknown) {
+      toastError('Error', err instanceof Error ? err.message : 'Failed to save course');
     }
   };
 
@@ -360,8 +360,8 @@ function CoursesManager() {
 
         const result = await createBulkCourses.mutateAsync(coursesToImport);
         success('Import Successful', result.message);
-      } catch (err: any) {
-        toastError('Import Failed', err.message);
+      } catch (err: unknown) {
+        toastError('Import Failed', err instanceof Error ? err.message : 'Failed to import courses');
       } finally {
         setIsImporting(false);
         if (fileInputRef.current) fileInputRef.current.value = '';

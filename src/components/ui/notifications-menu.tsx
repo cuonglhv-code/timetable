@@ -22,7 +22,6 @@ export function NotificationsMenu() {
   const [isLoading, setIsLoading] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Fetch recent activities
   const fetchRecentLogs = async () => {
     try {
       setIsLoading(true);
@@ -38,35 +37,53 @@ export function NotificationsMenu() {
     }
   };
 
-  // Poll for new notifications every 30s
+  // Fetch recent activities and poll every 30s
   useEffect(() => {
-    fetchRecentLogs();
-    
+    let active = true;
+
+    const loadInitial = async () => {
+      try {
+        const res = await fetch('/api/audit-log?page=1&limit=5');
+        if (res.ok && active) {
+          const data = await res.json();
+          setLogs(data.logs || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch recent audit logs:', err);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    void loadInitial();
+
     const interval = setInterval(async () => {
       try {
         const res = await fetch('/api/audit-log?page=1&limit=5');
-        if (res.ok) {
+        if (res.ok && active) {
           const data = await res.json();
-          const newLogs = data.logs || [];
-          
+          const newLogs: AuditLog[] = data.logs || [];
+
           if (newLogs.length > 0) {
-            setLogs(prev => {
-              // If there are actually new items not seen in prev, trigger badge
+            setLogs((prev) => {
               const newestPrevId = prev[0]?.id;
-              const matches = newLogs.filter((l: AuditLog) => l.id === newestPrevId);
+              const matches = newLogs.filter((l) => l.id === newestPrevId);
               if (matches.length === 0 && newestPrevId && !isOpen) {
-                setUnreadCount(prevCount => prevCount + 1);
+                setUnreadCount((prevCount) => prevCount + 1);
               }
               return newLogs;
             });
           }
         }
-      } catch (e) {
+      } catch {
         // Ignore silent polling errors
       }
     }, 30000);
 
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [isOpen]);
 
   // Close menu when clicking outside

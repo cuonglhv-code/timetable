@@ -50,6 +50,7 @@ export interface ClassSession {
   testType: string | null;
   examDownloadUrl: string | null;
   lmsUrl: string | null;
+  isPublished?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

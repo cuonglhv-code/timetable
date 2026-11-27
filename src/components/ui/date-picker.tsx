@@ -24,8 +24,14 @@ interface DatePickerProps {
 
 export function DatePicker({ selectedDate, onChange, align = 'left' }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [prevSelectedDate, setPrevSelectedDate] = useState(selectedDate);
   const [currentMonth, setCurrentMonth] = useState(selectedDate);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  if (selectedDate !== prevSelectedDate) {
+    setPrevSelectedDate(selectedDate);
+    setCurrentMonth(selectedDate);
+  }
 
   // Close calendar popover on click outside
   useEffect(() => {
@@ -37,11 +43,6 @@ export function DatePicker({ selectedDate, onChange, align = 'left' }: DatePicke
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  // Sync internal month view when selectedDate changes from parent
-  useEffect(() => {
-    setCurrentMonth(selectedDate);
-  }, [selectedDate]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);

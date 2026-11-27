@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { centreSchema } from '@/lib/validators';
-import { requireAuth, canDeleteCentre } from '@/lib/auth/authorization';
+import { requireAuth } from '@/lib/auth/authorization';
 
 export async function GET() {
   try {

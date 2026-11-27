@@ -16,6 +16,14 @@ export interface SessionInput {
   startTime: string;
   endTime: string;
   notes?: string | null;
+  sessionNumber?: number | null;
+  testType?: string | null;
+  examDownloadUrl?: string | null;
+  lmsUrl?: string | null;
+  isPublished?: boolean;
+  isRecurring?: boolean;
+  recurringDays?: string[];
+  repeatUntil?: string;
 }
 
 export function useSessions(filters?: FilterOptions & { startDate?: string; endDate?: string }) {

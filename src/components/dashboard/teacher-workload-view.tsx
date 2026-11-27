@@ -82,8 +82,6 @@ export function TeacherWorkloadView() {
   const totalSessions = filteredTeachers.reduce((sum, t) => sum + t.sessionCount, 0);
   const averageHours = filteredTeachers.length > 0 ? Math.round((totalHours / filteredTeachers.length) * 10) / 10 : 0;
   
-  // Teachers overloaded GLOBALLY
-  const overloadedGlobally = data?.teachers.filter(t => t.weeklyHours > MAX_HOURS_WARNING) ?? [];
   // Teachers overloaded among the currently visible subset (using their global workload check)
   const overloadedVisible = filteredTeachers.filter(t => t.globalHours > MAX_HOURS_WARNING);
 

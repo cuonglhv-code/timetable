@@ -7,7 +7,7 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { useSessions } from '@/hooks/use-sessions';
-import { formatDate, cn, getSessionStatus, getUTCDateString } from '@/lib/utils';
+import { formatDate, cn, getUTCDateString } from '@/lib/utils';
 import { SessionForm } from './session-form';
 import { SessionDetailDrawer } from './session-detail-drawer';
 import type { ClassSessionWithRelations, FilterOptions } from '@/types';
@@ -158,7 +158,17 @@ function SessionPill({ session, onClick }: { session: ClassSessionWithRelations;
               color: 'var(--text-primary)',
               boxShadow: 'none',
             }}>
-      <div className="font-semibold truncate leading-tight">{session.className}</div>
+      <div className="flex items-center justify-between gap-1">
+        <span className="font-semibold truncate leading-tight">{session.className}</span>
+        {session.isPublished === false && (
+          <span
+            className="px-1 py-0.5 rounded text-[8px] font-bold uppercase flex-shrink-0"
+            style={{ background: 'rgba(148,163,184,0.18)', color: 'var(--text-secondary)' }}
+          >
+            Draft
+          </span>
+        )}
+      </div>
       <div className="flex items-center justify-between text-[9px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
         <span className="truncate">{session.room.name}</span>
         <span className="font-mono flex-shrink-0">{session.startTime}</span>

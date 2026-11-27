@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, BookOpen, Building2, Users, DoorOpen, UserCheck, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -36,6 +36,12 @@ export function AuditLogView() {
   const [page, setPage] = useState(0);
   const [filterAction, setFilterAction] = useState('');
   const [filterEntity, setFilterEntity] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(interval);
+  }, []);
 
   const { data, isLoading } = useQuery<{ logs: AuditEntry[]; total: number }>({
     queryKey: ['audit-log', page, filterAction, filterEntity],
@@ -53,7 +59,7 @@ export function AuditLogView() {
   const totalPages = Math.ceil((data?.total ?? 0) / PAGE_SIZE);
 
   const timeAgo = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
+    const diff = now - new Date(iso).getTime();
     const m = Math.floor(diff / 60000);
     if (m < 1) return 'just now';
     if (m < 60) return `${m}m ago`;

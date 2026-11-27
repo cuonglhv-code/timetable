@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { type Lang, type TranslationKey, t } from '@/lib/i18n';
 
 interface LanguageContextValue {
@@ -17,23 +17,42 @@ const LanguageContext = createContext<LanguageContextValue>({
 });
 
 const STORAGE_KEY = 'jaxtina-lang';
+const LANG_CHANGE_EVENT = 'jaxtina-lang-change';
+
+function subscribeLang(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(LANG_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(LANG_CHANGE_EVENT, callback);
+  };
+}
+
+function getLangSnapshot(): Lang {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === 'en' || stored === 'vi' ? stored : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+function getLangServerSnapshot(): Lang {
+  return 'en';
+}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('en');
-
-  // Hydrate from localStorage on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY) as Lang | null;
-      if (stored === 'en' || stored === 'vi') {
-        setLangState(stored);
-      }
-    } catch {}
-  }, []);
+  const lang = useSyncExternalStore(
+    subscribeLang,
+    getLangSnapshot,
+    getLangServerSnapshot,
+  );
 
   const setLang = (newLang: Lang) => {
-    setLangState(newLang);
-    try { localStorage.setItem(STORAGE_KEY, newLang); } catch {}
+    try {
+      localStorage.setItem(STORAGE_KEY, newLang);
+    } catch {}
+    window.dispatchEvent(new Event(LANG_CHANGE_EVENT));
     // Update <html lang> attribute for a11y and SEO
     document.documentElement.lang = newLang === 'vi' ? 'vi' : 'en';
   };

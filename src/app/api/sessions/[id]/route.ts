@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sessionSchema } from '@/lib/validators';
+import { sessionUpdateSchema } from '@/lib/validators';
 import { isTimeOverlap, parseDate, formatDate } from '@/lib/utils';
-import { requireAuth, canAccessCentre, canDeleteSession } from '@/lib/auth/authorization';
+import { requireAuth, canDeleteSession } from '@/lib/auth/authorization';
 import { logAudit } from '@/lib/audit';
 
 interface RouteParams {
@@ -53,7 +53,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     const body = await request.json();
-    const validation = sessionSchema.partial().safeParse(body);
+    const validation = sessionUpdateSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(
@@ -127,6 +127,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       if (validation.data.roomId && validation.data.roomId !== existing.roomId) {
         changes.push(`room to "${session.room.name}"`);
       }
+      if (validation.data.isPublished !== undefined && validation.data.isPublished !== existing.isPublished) {
+        changes.push(`visibility to ${validation.data.isPublished ? 'Published' : 'Draft'}`);
+      }
 
       await logAudit({
         userId: user.id,
@@ -155,16 +158,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json(
         {
           error: sessionResult.error,
-          conflict: (sessionResult as any).conflict,
-          conflictType: (sessionResult as any).conflictType,
+          conflict: 'conflict' in sessionResult ? sessionResult.conflict : undefined,
+          conflictType: 'conflictType' in sessionResult ? sessionResult.conflictType : undefined,
         },
         { status: 409 }
       );
     }
 
     return NextResponse.json(sessionResult.data);
-  } catch (error: any) {
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2034') {
+  } catch (error: unknown) {
+    if (error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === 'P2034') {
       return NextResponse.json({ error: 'Scheduling conflict: Concurrent scheduling action detected. Please try again.' }, { status: 409 });
     }
     if (error instanceof Error && error.message === 'Unauthorized') {
@@ -219,8 +222,10 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
   }
 }
 
+type TransactionClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
 async function checkConflicts(
-  tx: any,
+  tx: TransactionClient,
   excludeId: string,
   roomId: string,
   teacherId: string,

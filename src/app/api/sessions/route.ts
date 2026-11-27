@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sessionSchema, filterSchema } from '@/lib/validators';
+import { sessionSchema } from '@/lib/validators';
 import { isTimeOverlap, parseDate } from '@/lib/utils';
-import { requireAuth, canAccessCentre, canDeleteSession, getTeacherSessions } from '@/lib/auth/authorization';
+import { requireAuth } from '@/lib/auth/authorization';
 import { resolveSessionScope } from '@/lib/auth/session-scope';
 import crypto from 'crypto';
 import { logAudit } from '@/lib/audit';
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { className, courseId, teacherId, centreId, roomId, date, startTime, endTime, notes, sessionNumber, testType, examDownloadUrl, lmsUrl } =
+    const { className, courseId, teacherId, centreId, roomId, date, startTime, endTime, notes, sessionNumber, testType, examDownloadUrl, lmsUrl, isPublished } =
       validation.data;
 
     if (user.role === 'CENTRE_MANAGER' && user.centreId !== centreId) {
@@ -179,6 +179,7 @@ export async function POST(request: NextRequest) {
               testType: testType || null,
               examDownloadUrl: examDownloadUrl || null,
               lmsUrl: lmsUrl || null,
+              isPublished: isPublished ?? true,
             },
             include: {
               course: true,
@@ -230,6 +231,7 @@ export async function POST(request: NextRequest) {
             testType: testType || null,
             examDownloadUrl: examDownloadUrl || null,
             lmsUrl: lmsUrl || null,
+            isPublished: isPublished ?? true,
           },
           include: {
             course: true,
@@ -259,9 +261,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: sessionResult.error,
-          conflicts: (sessionResult as any).conflicts,
-          conflict: (sessionResult as any).conflict,
-          conflictType: (sessionResult as any).conflictType
+          conflicts: 'conflicts' in sessionResult ? sessionResult.conflicts : undefined,
+          conflict: 'conflict' in sessionResult ? sessionResult.conflict : undefined,
+          conflictType: 'conflictType' in sessionResult ? sessionResult.conflictType : undefined,
         },
         { status: 409 }
       );
@@ -269,8 +271,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(sessionResult.data, { status: sessionResult.status });
 
-  } catch (error: any) {
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2034') {
+  } catch (error: unknown) {
+    if (error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === 'P2034') {
       return NextResponse.json({ error: 'Scheduling conflict: Concurrent scheduling action detected. Please try again.' }, { status: 409 });
     }
     if (error instanceof Error && error.message === 'Unauthorized') {
@@ -279,12 +281,15 @@ export async function POST(request: NextRequest) {
     if (error instanceof Error && error.message === 'Forbidden') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
-    return NextResponse.json({ error: error.message || 'Failed to create session' }, { status: 500 });
+    const message = error instanceof Error ? error.message : 'Failed to create session';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
+type TransactionClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
 async function checkConflicts(
-  tx: any,
+  tx: TransactionClient,
   roomId: string,
   teacherId: string,
   date: Date,

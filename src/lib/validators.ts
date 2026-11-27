@@ -37,7 +37,7 @@ export const teacherSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export const sessionSchema = z.object({
+const sessionBaseSchema = z.object({
   className: z.string().min(1, 'Class name is required').max(100, 'Class name is too long'),
   courseId: z.string().min(1, 'Course is required'),
   teacherId: z.string().min(1, 'Teacher is required'),
@@ -51,19 +51,25 @@ export const sessionSchema = z.object({
   testType: z.enum(['MINI_TEST', 'MID_TEST', 'FINAL_TEST']).or(z.literal('')).nullable().optional(),
   examDownloadUrl: z.string().url('Invalid URL').or(z.literal('')).nullable().optional(),
   lmsUrl: z.string().url('Invalid URL').or(z.literal('')).nullable().optional(),
-}).refine((data) => {
+  isPublished: z.boolean().optional(),
+});
+
+const validateTimeRange = (data: { startTime?: string; endTime?: string }) => {
+  if (!data.startTime || !data.endTime) return true;
   const [startHour, startMin] = data.startTime.split(':').map(Number);
   const [endHour, endMin] = data.endTime.split(':').map(Number);
   const start = startHour * 60 + startMin;
   const end = endHour * 60 + endMin;
-  if (end <= start) {
-    return {
-      message: 'End time must be after start time',
-      path: ['endTime'],
-    };
-  }
-  return true;
-});
+  return end > start;
+};
+
+const timeRangeError = {
+  message: 'End time must be after start time',
+  path: ['endTime'],
+};
+
+export const sessionSchema = sessionBaseSchema.refine(validateTimeRange, timeRangeError);
+export const sessionUpdateSchema = sessionBaseSchema.partial().refine(validateTimeRange, timeRangeError);
 
 export const filterSchema = z.object({
   centreId: z.string().optional(),
