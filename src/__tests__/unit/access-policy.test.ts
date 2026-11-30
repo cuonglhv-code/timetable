@@ -60,13 +60,18 @@ describe('resolveAccessPolicy', () => {
     expect(policy('/login')).toEqual({ action: 'redirect', location: '/admin/login' });
   });
 
-  it('allows guest GET requests to /timetable and /api/timetable/public*', () => {
+  it('allows guest GET requests to /timetable, /api/health, and /api/timetable/public*', () => {
     expect(resolveAccessPolicy({ pathname: '/timetable', search: '', authenticated: false, method: 'GET' })).toEqual({ action: 'allow' });
+    expect(resolveAccessPolicy({ pathname: '/api/health', search: '', authenticated: false, method: 'GET' })).toEqual({ action: 'allow' });
     expect(resolveAccessPolicy({ pathname: '/api/timetable/public', search: '?centreId=c1', authenticated: false, method: 'GET' })).toEqual({ action: 'allow' });
     expect(resolveAccessPolicy({ pathname: '/api/timetable/public/filters', search: '', authenticated: false, method: 'GET' })).toEqual({ action: 'allow' });
   });
 
-  it('does not allow unauthenticated POST requests to /api/timetable/public*', () => {
+  it('does not allow unauthenticated POST requests to /api/health or /api/timetable/public*', () => {
+    expect(resolveAccessPolicy({ pathname: '/api/health', search: '', authenticated: false, method: 'POST' })).toEqual({
+      action: 'redirect',
+      location: '/admin/login?callbackUrl=%2Fapi%2Fhealth',
+    });
     expect(resolveAccessPolicy({ pathname: '/api/timetable/public', search: '', authenticated: false, method: 'POST' })).toEqual({
       action: 'redirect',
       location: '/admin/login?callbackUrl=%2Fapi%2Ftimetable%2Fpublic',

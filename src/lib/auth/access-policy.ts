@@ -21,6 +21,7 @@ const LEGACY_TIMETABLE_TARGET = '/?view=timetable';
 function isPublicReadPath(pathname: string): boolean {
   return (
     pathname === '/timetable' ||
+    pathname === '/api/health' ||
     pathname === '/api/timetable/public' ||
     pathname.startsWith('/api/timetable/public/')
   );
