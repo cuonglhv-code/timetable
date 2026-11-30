@@ -1,13 +1,23 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth/authorization';
+import { requireRole } from '@/lib/auth/authorization';
+
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 100;
+
+function parseBoundedInt(raw: string | null, fallback: number, min: number, max?: number): number {
+  const parsed = raw !== null ? Number.parseInt(raw, 10) : Number.NaN;
+  if (!Number.isFinite(parsed)) return fallback;
+  const clampedMin = Math.max(min, parsed);
+  return max !== undefined ? Math.min(max, clampedMin) : clampedMin;
+}
 
 export async function GET(req: Request) {
   try {
-    await requireAuth();
+    await requireRole(['CENTRAL_ADMIN']);
     const { searchParams } = new URL(req.url);
-    const limit  = parseInt(searchParams.get('limit') ?? '50', 10);
-    const page   = parseInt(searchParams.get('page')  ?? '0',  10);
+    const limit = parseBoundedInt(searchParams.get('limit'), DEFAULT_LIMIT, 1, MAX_LIMIT);
+    const page = parseBoundedInt(searchParams.get('page'), 0, 0);
     const action = searchParams.get('action') ?? undefined;
     const entity = searchParams.get('entityType') ?? undefined;
 
@@ -29,6 +39,9 @@ export async function GET(req: Request) {
   } catch (error) {
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (error instanceof Error && error.message === 'Forbidden') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     return NextResponse.json({ error: 'Failed' }, { status: 500 });
   }

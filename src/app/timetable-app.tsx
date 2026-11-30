@@ -175,7 +175,7 @@ export function TimetableApp({ user, initialView }: TimetableAppProps) {
             {/* Right controls */}
             <div className="flex items-center gap-2">
               <GlobalSearch onNavigate={handleNavigate} />
-              <NotificationsMenu />
+              {user.role === 'CENTRAL_ADMIN' && <NotificationsMenu />}
               <LanguageToggle />
               <ThemeToggle />
 

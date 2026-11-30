@@ -25,7 +25,7 @@ export function NotificationsMenu() {
   const fetchRecentLogs = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch('/api/audit-log?page=1&limit=5');
+      const res = await fetch('/api/audit-log?page=0&limit=5');
       if (res.ok) {
         const data = await res.json();
         setLogs(data.logs || []);
@@ -43,7 +43,7 @@ export function NotificationsMenu() {
 
     const loadInitial = async () => {
       try {
-        const res = await fetch('/api/audit-log?page=1&limit=5');
+        const res = await fetch('/api/audit-log?page=0&limit=5');
         if (res.ok && active) {
           const data = await res.json();
           setLogs(data.logs || []);
@@ -59,7 +59,7 @@ export function NotificationsMenu() {
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch('/api/audit-log?page=1&limit=5');
+        const res = await fetch('/api/audit-log?page=0&limit=5');
         if (res.ok && active) {
           const data = await res.json();
           const newLogs: AuditLog[] = data.logs || [];
