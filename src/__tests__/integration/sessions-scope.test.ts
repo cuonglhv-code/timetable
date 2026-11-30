@@ -180,9 +180,11 @@ describe('GET /api/sessions role scope', () => {
     );
     const res = await call('?startDate=2026-06-15&endDate=2026-06-21');
     expect(res.status).toBe(200);
-    const where = lastWhere() as { date?: { gte?: unknown; lte?: unknown } };
+    const where = lastWhere() as { date?: { gte?: Date; lte?: Date } };
     expect(where.date?.gte).toBeInstanceOf(Date);
     expect(where.date?.lte).toBeInstanceOf(Date);
+    expect(where.date?.gte?.toISOString()).toBe('2026-06-15T00:00:00.000Z');
+    expect(where.date?.lte?.toISOString()).toBe('2026-06-21T23:59:59.999Z');
     expect(await ids(res)).toEqual(['t1-a', 't2-a']);
   });
 });

@@ -37,7 +37,11 @@ export async function GET(request: NextRequest) {
     if (startDate || endDate) {
       where.date = {};
       if (startDate) (where.date as Record<string, unknown>).gte = parseDate(startDate);
-      if (endDate) (where.date as Record<string, unknown>).lte = parseDate(endDate);
+      if (endDate) {
+        const end = parseDate(endDate);
+        end.setUTCHours(23, 59, 59, 999);
+        (where.date as Record<string, unknown>).lte = end;
+      }
     }
 
     const sessions = await prisma.classSession.findMany({
