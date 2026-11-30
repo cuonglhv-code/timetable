@@ -2,7 +2,7 @@
 
 ## Quick Deploy
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/cuonglhv-code/my-agent)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/cuonglhv-code/timetable)
 
 ## Step 1: Create Supabase Database (~2 minutes)
 
@@ -25,30 +25,16 @@
 
 ## Step 2: Generate Secrets
 
-Run these commands locally:
+Run this command locally:
 
 ```bash
-# Generate ENCRYPTION_KEY (64-char hex)
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-
 # Generate AUTH_SECRET
 npx auth secret
 # OR
 openssl rand -base64 32
 ```
 
-## Step 3: Configure Google OAuth (Optional, for SSO)
-
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Select your project → **APIs & Services** → **Credentials**
-3. Create **OAuth 2.0 Client ID** (Web application)
-4. Add authorized redirect URI:
-   ```
-   https://YOUR-APP.vercel.app/api/auth/callback/google
-   ```
-5. Copy **Client ID** and **Client Secret**
-
-## Step 4: Deploy to Vercel
+## Step 3: Deploy to Vercel
 
 1. Push your code to GitHub:
    ```bash
@@ -73,15 +59,8 @@ In Vercel Dashboard → **Settings** → **Environment Variables**, add these fo
 | Variable | Value | Example |
 |----------|-------|---------|
 | `DATABASE_URL` | Supabase Transaction connection string (port 6543) | `postgresql://postgres.xxx:password@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres` |
-| `ENCRYPTION_KEY` | 64-char hex from Step 2 | `a1b2c3d4...` |
 | `AUTH_SECRET` | Random string from Step 2 | `VJl8k2mN...` |
 | `AUTH_URL` | Your production URL | `https://my-timetable.vercel.app` |
-| `AUTH_GOOGLE_ID` | Google OAuth Client ID | `123456-abc.apps.googleusercontent.com` |
-| `AUTH_GOOGLE_SECRET` | Google OAuth Client Secret | `GOCSPX-abc123` |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Service account email | `timetable@project.iam.gserviceaccount.com` |
-| `GOOGLE_SERVICE_ACCOUNT_KEY_ENCRYPTED` | Encrypted JSON key | `dGl...==:YWJ...==:ZGU...==:eyJ...` |
-| `GOOGLE_DELEGATED_DOMAIN` | Google Workspace domain | `school.edu` |
-| `GOOGLE_CALENDAR_API_SCOPES` | API scopes | `calendar.events,calendar.settings` |
 
 **Important:** Set `DATABASE_URL` for **all environments** (Production, Preview, Development) so Prisma works everywhere.
 
@@ -130,8 +109,8 @@ ALTER TABLE "Room" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "Course" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "Teacher" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "ClassSession" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "GoogleIntegration" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "CalendarShare" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AuditLog" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ClassOpeningPlan" ENABLE ROW LEVEL SECURITY;
 
 -- Note: RLS policies require session-level variables (e.g., set_config('app.user_id', ...))
 -- which need custom middleware setup. The application-level RBAC in this project
@@ -162,9 +141,9 @@ ALTER TABLE "CalendarShare" ENABLE ROW LEVEL SECURITY;
 - [ ] `DATABASE_URL` set with Transaction mode (port 6543)
 - [ ] Database migration applied (`npx prisma migrate deploy`)
 - [ ] Admin user created (seed script)
-- [ ] Login works (credentials + Google SSO if configured)
+- [ ] `GET /api/health` returns `200` (`{"status":"ok","database":"connected"}`)
+- [ ] Public timetable `/timetable` renders published sessions without login
+- [ ] Login works at `/admin/login` with credentials seeded via `seed-admin.js`
 - [ ] All CRUD operations work
-- [ ] Role-based access enforced (test with different user roles)
-- [ ] Google Calendar integration configured (if using)
+- [ ] Role-based access enforced (test `CENTRAL_ADMIN`, `CENTRE_MANAGER`, `ACADEMIC_SUPERVISOR`, `TEACHER`)
 - [ ] Custom domain set up (optional)
-- [ ] Admin user created via `seed-admin.js` using `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`

@@ -136,7 +136,7 @@ The public surface (`/timetable`, `/api/timetable/public`, `/api/timetable/publi
 | `npm run dev` | Start Next.js dev server | — |
 | `npm run build` | Run `prepare-prisma.js` → `prisma generate` → `next build` | Passes |
 | `npm run start` | Start production server | — |
-| `npm run test` | Run Vitest unit & integration suite | **17 files, 164/164 passed** |
+| `npm run test` | Run Vitest unit & integration suite | **19 files, 173/173 passed** |
 | `npm run lint` | Run ESLint 9 flat config check | **0 problems (0 errors, 0 warnings)** |
 
 ---

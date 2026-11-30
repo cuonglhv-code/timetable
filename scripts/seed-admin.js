@@ -49,6 +49,7 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
+/** @param {Record<string, string | undefined>} [env] */
 export function getAdminSeedsFromEnv(env = process.env) {
   const email = env.SEED_ADMIN_EMAIL?.trim();
   const password = env.SEED_ADMIN_PASSWORD?.trim();

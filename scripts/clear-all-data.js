@@ -91,39 +91,27 @@ async function main() {
   try {
     console.log('[Clear Data] Deleting mock data tables...');
 
-    // 1. TaskBlock
-    const tbCount = await prisma.taskBlock.deleteMany({});
-    console.log(`- Deleted ${tbCount.count} TaskBlock records`);
+    // 1. ClassOpeningPlan
+    const copCount = await prisma.classOpeningPlan.deleteMany({});
+    console.log(`- Deleted ${copCount.count} ClassOpeningPlan records`);
 
-    // 2. Task
-    const tCount = await prisma.task.deleteMany({});
-    console.log(`- Deleted ${tCount.count} Task records`);
-
-    // 3. Section
-    const sCount = await prisma.section.deleteMany({});
-    console.log(`- Deleted ${sCount.count} Section records`);
-
-    // 4. Project
-    const pCount = await prisma.project.deleteMany({});
-    console.log(`- Deleted ${pCount.count} Project records`);
-
-    // 5. ClassSession
+    // 2. ClassSession
     const csCount = await prisma.classSession.deleteMany({});
     console.log(`- Deleted ${csCount.count} ClassSession records`);
 
-    // 6. Room
+    // 3. Room
     const rCount = await prisma.room.deleteMany({});
     console.log(`- Deleted ${rCount.count} Room records`);
 
-    // 7. Centre
+    // 4. Centre
     const cCount = await prisma.centre.deleteMany({});
     console.log(`- Deleted ${cCount.count} Centre records`);
 
-    // 8. AuditLog
+    // 5. AuditLog
     const alCount = await prisma.auditLog.deleteMany({});
     console.log(`- Deleted ${alCount.count} AuditLog records`);
 
-    // 9. User (Preserving CENTRAL_ADMIN role accounts)
+    // 6. User (Preserving CENTRAL_ADMIN role accounts)
     const uCount = await prisma.user.deleteMany({
       where: {
         NOT: {
@@ -133,11 +121,11 @@ async function main() {
     });
     console.log(`- Deleted ${uCount.count} non-admin User records`);
 
-    // 10. Teacher
+    // 7. Teacher
     const tchrCount = await prisma.teacher.deleteMany({});
     console.log(`- Deleted ${tchrCount.count} Teacher records`);
 
-    // 11. Course
+    // 8. Course
     const crsCount = await prisma.course.deleteMany({});
     console.log(`- Deleted ${crsCount.count} Course records`);
 
