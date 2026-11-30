@@ -141,20 +141,16 @@ describe('Phase 2 public timetable API endpoints', () => {
   });
 
   it('returns safe filter lists on GET /api/timetable/public/filters without sensitive fields', async () => {
-    vi.mocked(prisma.centre.findMany).mockResolvedValue([
-      { id: 'c1', name: 'Cau Giay', address: '123 Secret St' } as never,
-    ]);
-    vi.mocked(prisma.room.findMany).mockResolvedValue([
-      { id: 'r1', centreId: 'c1', name: 'Room 101', capacity: 20, isActive: true } as never,
-    ]);
-    vi.mocked(prisma.course.findMany).mockResolvedValue([
-      { id: 'co1', name: 'IELTS 1', category: 'IELTS', colorHex: '#e8a020', totalSessions: 24 } as never,
-    ]);
-    vi.mocked(prisma.teacher.findMany).mockResolvedValue([
-      { id: 't1', name: 'Nguyen Van A', email: 't@jaxtina.edu.vn', phone: '0900' } as never,
-    ]);
     vi.mocked(prisma.classSession.findMany).mockResolvedValue([
-      { className: 'IELTS 1 - Group A' } as never,
+      {
+        ...DIRTY_SESSION_ROW,
+        isPublished: true,
+        className: 'IELTS 1 - Group A',
+        centre: { id: 'c1', name: 'Cau Giay', address: '123 Secret St' },
+        room: { id: 'r1', centreId: 'c1', name: 'Room 101', capacity: 20, isActive: true },
+        course: { id: 'co1', name: 'IELTS 1', category: 'IELTS', colorHex: '#e8a020', totalSessions: 24 },
+        teacher: { id: 't1', name: 'Nguyen Van A', email: 't@jaxtina.edu.vn', phone: '0900', isActive: true },
+      } as never,
     ]);
 
     const res = await filtersRoute.GET();
@@ -173,6 +169,130 @@ describe('Phase 2 public timetable API endpoints', () => {
     expect(text).not.toContain('0900');
     expect(text).not.toContain('123 Secret St');
     expect(text).not.toContain('isActive');
+    expect(text).not.toContain('isPublished');
+    expect(text).not.toContain('notes');
+    expect(text).not.toContain('examDownloadUrl');
+    expect(text).not.toContain('lmsUrl');
+    expect(prisma.centre.findMany).not.toHaveBeenCalled();
+    expect(prisma.room.findMany).not.toHaveBeenCalled();
+    expect(prisma.course.findMany).not.toHaveBeenCalled();
+    expect(prisma.teacher.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns all empty filter lists when there are no published sessions', async () => {
+    vi.mocked(prisma.classSession.findMany).mockResolvedValue([]);
+
+    const res = await filtersRoute.GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(body).toEqual({
+      centres: [],
+      rooms: [],
+      courses: [],
+      classes: [],
+      teachers: [],
+    });
+  });
+
+  it('excludes draft sessions, inactive rooms, and inactive teachers from all filter lists', async () => {
+    const dbSessions = [
+      {
+        className: 'Published Class',
+        isPublished: true,
+        centre: { id: 'c-pub', name: 'Published Centre' },
+        room: { id: 'r-pub', centreId: 'c-pub', name: 'Room Pub', capacity: 20, isActive: true },
+        course: { id: 'co-pub', name: 'Published Course', category: 'IELTS', colorHex: '#e8a020', totalSessions: 24 },
+        teacher: { id: 't-pub', name: 'Active Teacher', isActive: true },
+      },
+      // Duplicate published session with same entities to verify deduplication
+      {
+        className: 'Published Class',
+        isPublished: true,
+        centre: { id: 'c-pub', name: 'Published Centre' },
+        room: { id: 'r-pub', centreId: 'c-pub', name: 'Room Pub', capacity: 20, isActive: true },
+        course: { id: 'co-pub', name: 'Published Course', category: 'IELTS', colorHex: '#e8a020', totalSessions: 24 },
+        teacher: { id: 't-pub', name: 'Active Teacher', isActive: true },
+      },
+      // Draft session — must not contribute to any list
+      {
+        className: 'Draft Class',
+        isPublished: false,
+        centre: { id: 'c-draft', name: 'Draft Centre' },
+        room: { id: 'r-draft', centreId: 'c-draft', name: 'Room Draft', capacity: 15, isActive: true },
+        course: { id: 'co-draft', name: 'Draft Course', category: 'TOEIC', colorHex: '#10b981', totalSessions: 12 },
+        teacher: { id: 't-draft', name: 'Draft Teacher', isActive: true },
+      },
+      // Published session in an inactive room — must not contribute to any list
+      {
+        className: 'Inactive Room Class',
+        isPublished: true,
+        centre: { id: 'c-inact-room', name: 'Inactive Room Centre' },
+        room: { id: 'r-inact', centreId: 'c-inact-room', name: 'Closed Room', capacity: 10, isActive: false },
+        course: { id: 'co-inact-room', name: 'Inactive Room Course', category: 'Kids', colorHex: '#ec4899', totalSessions: 10 },
+        teacher: { id: 't-inact-room', name: 'Room Inactive Teacher', isActive: true },
+      },
+      // Published session with an inactive teacher — must not contribute to any list
+      {
+        className: 'Inactive Teacher Class',
+        isPublished: true,
+        centre: { id: 'c-inact-t', name: 'Inactive Teacher Centre' },
+        room: { id: 'r-inact-t', centreId: 'c-inact-t', name: 'Room T', capacity: 12, isActive: true },
+        course: { id: 'co-inact-t', name: 'Inactive Teacher Course', category: 'General', colorHex: '#6366f1', totalSessions: 16 },
+        teacher: { id: 't-inact', name: 'Former Teacher', isActive: false },
+      },
+    ];
+
+    vi.mocked(prisma.classSession.findMany).mockImplementation((async (args?: {
+      where?: {
+        isPublished?: boolean;
+        room?: { isActive?: boolean };
+        teacher?: { isActive?: boolean };
+      };
+    }) => {
+      return dbSessions.filter((row) => {
+        if (args?.where?.isPublished !== undefined && row.isPublished !== args.where.isPublished) {
+          return false;
+        }
+        if (args?.where?.room?.isActive !== undefined && row.room.isActive !== args.where.room.isActive) {
+          return false;
+        }
+        if (args?.where?.teacher?.isActive !== undefined && row.teacher.isActive !== args.where.teacher.isActive) {
+          return false;
+        }
+        return true;
+      }) as never;
+    }) as unknown as typeof prisma.classSession.findMany);
+
+    const res = await filtersRoute.GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(body).toEqual({
+      centres: [{ id: 'c-pub', name: 'Published Centre' }],
+      rooms: [{ id: 'r-pub', centreId: 'c-pub', name: 'Room Pub', capacity: 20 }],
+      courses: [
+        {
+          id: 'co-pub',
+          name: 'Published Course',
+          category: 'IELTS',
+          colorHex: '#e8a020',
+          totalSessions: 24,
+        },
+      ],
+      classes: ['Published Class'],
+      teachers: [{ id: 't-pub', name: 'Active Teacher' }],
+    });
+
+    // Verify Prisma query enforces visibility filter and explicit select (no include)
+    const callArgs = vi.mocked(prisma.classSession.findMany).mock.calls[0]?.[0];
+    expect(callArgs).toBeDefined();
+    expect(callArgs).not.toHaveProperty('include');
+    expect(callArgs?.where).toEqual({
+      isPublished: true,
+      room: { isActive: true },
+      teacher: { isActive: true },
+    });
   });
 
   it('does not export POST, PATCH, or DELETE on public endpoints', () => {

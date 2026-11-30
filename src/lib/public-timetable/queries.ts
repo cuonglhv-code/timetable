@@ -18,6 +18,16 @@ import {
 
 export { MAX_PUBLIC_DATE_RANGE_DAYS };
 
+/**
+ * Shared Prisma `where` predicate defining when a ClassSession is visible on
+ * the public timetable and eligible to populate public filter lists.
+ */
+export const PUBLIC_SESSION_VISIBILITY_WHERE = {
+  isPublished: true,
+  room: { isActive: true },
+  teacher: { isActive: true },
+} as const;
+
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -224,10 +234,8 @@ export async function getPublicSessions(
 
   const rows = await prisma.classSession.findMany({
     where: {
+      ...PUBLIC_SESSION_VISIBILITY_WHERE,
       date: { gte: start, lte: end },
-      isPublished: true,
-      room: { isActive: true },
-      teacher: { isActive: true },
       ...(centreId ? { centreId } : {}),
       ...(roomId ? { roomId } : {}),
       ...(courseId ? { courseId } : {}),
