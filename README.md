@@ -62,7 +62,7 @@
    ```
    *(Or `npx prisma migrate deploy` on a fresh database.)*
 
-4. **Seed initial data** (using ESM scripts in `scripts/`):
+4. **Seed initial data** (set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env` first — the seed scripts fail fast if credentials are missing; `create-teachers.js` also requires `SEED_TEACHER_PASSWORD`):
    ```bash
    node scripts/seed-admin.js
    # Optional sample data:
@@ -89,6 +89,8 @@
 | `AUTH_SECRET` | Random secret (`npx auth secret`) | Random secret | NextAuth JWT/session encryption |
 | `AUTH_URL` | `"http://localhost:3000"` | `"https://your-app.vercel.app"` | Canonical application URL |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | *(optional)* | Google OAuth credentials | Optional Google SSO config |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Set in `.env` when seeding | Set temporarily when seeding | Required by `seed-admin.js` (and `clear-all-data.js` / `seed-demo-data.js` / `seed-projects.js` if no admin exists); optional `SEED_ADMIN_NAME` & `SEED_ADMIN_2_*` |
+| `SEED_TEACHER_PASSWORD` | Set in `.env` when seeding teachers | — | Required by `create-teachers.js` |
 
 ### How `scripts/prepare-prisma.js` Works
 `prisma/schema.prisma` is checked into Git with `provider = "sqlite"`. On `postinstall` and `npm run build`, `scripts/prepare-prisma.js` inspects `DATABASE_URL` (from `process.env` or `.env`) and dynamically sets the `datasource db` provider to `postgresql` (when `DATABASE_URL` starts with `postgresql://` or `postgres://`) or `sqlite` before running `prisma generate`.
@@ -134,7 +136,7 @@ The public surface (`/timetable`, `/api/timetable/public`, `/api/timetable/publi
 | `npm run dev` | Start Next.js dev server | — |
 | `npm run build` | Run `prepare-prisma.js` → `prisma generate` → `next build` | Passes |
 | `npm run start` | Start production server | — |
-| `npm run test` | Run Vitest unit & integration suite | **16 files, 151/151 passed** |
+| `npm run test` | Run Vitest unit & integration suite | **17 files, 164/164 passed** |
 | `npm run lint` | Run ESLint 9 flat config check | **0 problems (0 errors, 0 warnings)** |
 
 ---

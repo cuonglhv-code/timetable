@@ -5,9 +5,11 @@ import {
   getPublicSessions,
   PublicTimetableValidationError,
 } from '@/lib/public-timetable/queries';
-import type { PublicSessionDTO } from '@/types/public-timetable';
+import {
+  MAX_PUBLIC_DATE_RANGE_DAYS,
+  type PublicSessionDTO,
+} from '@/types/public-timetable';
 
-const MAX_RANGE_DAYS = 31;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -137,9 +139,9 @@ export async function GET(request: NextRequest) {
     }
 
     const diffDays = (end.getTime() - start.getTime()) / MS_PER_DAY;
-    if (diffDays > MAX_RANGE_DAYS) {
+    if (diffDays > MAX_PUBLIC_DATE_RANGE_DAYS) {
       return NextResponse.json(
-        { error: `Date range cannot exceed ${MAX_RANGE_DAYS} days` },
+        { error: `Date range cannot exceed ${MAX_PUBLIC_DATE_RANGE_DAYS} days` },
         { status: 400 },
       );
     }

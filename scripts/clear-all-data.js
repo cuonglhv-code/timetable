@@ -77,6 +77,15 @@ async function seedAdmin(prisma, email, password, name) {
 }
 
 async function main() {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+  const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'Jaxtina Admin';
+
+  if (!adminEmail || !adminPassword) {
+    console.error('[Error] SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set before running clear-all-data.');
+    process.exit(1);
+  }
+
   const prisma = createPrismaClient();
 
   try {
@@ -132,9 +141,8 @@ async function main() {
     const crsCount = await prisma.course.deleteMany({});
     console.log(`- Deleted ${crsCount.count} Course records`);
 
-    console.log('[Clear Data] Ensuring default admin accounts are seeded...');
-    await seedAdmin(prisma, 'admin@school.edu', 'Admin123!', 'System Admin');
-    await seedAdmin(prisma, 'admin@jaxtina.edu', 'admin123', 'Jaxtina Admin');
+    console.log('[Clear Data] Ensuring admin account is seeded...');
+    await seedAdmin(prisma, adminEmail, adminPassword, adminName);
 
     console.log('[Clear Data] All mock data deleted successfully!');
   } catch (error) {

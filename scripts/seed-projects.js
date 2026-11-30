@@ -59,14 +59,21 @@ async function main() {
     });
 
     if (!user) {
-      console.log('No Admin user found. Seeding default Admin...');
-      const hashedPass = await bcrypt.hash('admin123', 10);
+      const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+      const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+      const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'Jaxtina Admin';
+      if (!adminEmail || !adminPassword) {
+        console.error('[Error] No CENTRAL_ADMIN user found. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to create one.');
+        process.exit(1);
+      }
+      console.log('No Admin user found. Seeding Admin from environment...');
+      const hashedPass = await bcrypt.hash(adminPassword, 10);
       user = await prisma.user.create({
         data: {
           id: generateId(),
-          email: 'admin@jaxtina.edu',
+          email: adminEmail,
           password: hashedPass,
-          name: 'Jaxtina Admin',
+          name: adminName,
           role: 'CENTRAL_ADMIN',
           isActive: true
         }

@@ -105,17 +105,14 @@ npx prisma migrate deploy
 
 ## Step 7: Seed Admin User
 
+Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (and optionally `SEED_ADMIN_NAME`) in your environment or `.env`, then run:
+
 ```bash
-# With DATABASE_URL set (from .env.production.local or manually)
+# With DATABASE_URL, SEED_ADMIN_EMAIL, and SEED_ADMIN_PASSWORD set
 node scripts/seed-admin.js
 ```
 
-Default admin credentials:
-- **Email:** `admin@jaxtina.edu`
-- **Password:** `admin123`
-- **Role:** `CENTRAL_ADMIN`
-
-**Change the password immediately after first login!**
+The script creates a `CENTRAL_ADMIN` account using those environment variables and exits with an error if they are missing.
 
 ## Step 8: Update AUTH_URL
 
@@ -170,4 +167,4 @@ ALTER TABLE "CalendarShare" ENABLE ROW LEVEL SECURITY;
 - [ ] Role-based access enforced (test with different user roles)
 - [ ] Google Calendar integration configured (if using)
 - [ ] Custom domain set up (optional)
-- [ ] Admin password changed from default
+- [ ] Admin user created via `seed-admin.js` using `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`

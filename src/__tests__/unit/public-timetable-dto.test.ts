@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { prisma } from '@/lib/prisma';
 import {
+  MAX_PUBLIC_DATE_RANGE_DAYS,
   PUBLIC_SESSION_SELECT,
   PublicTimetableValidationError,
   getPublicSessions,
@@ -232,9 +233,24 @@ describe('public-timetable DTO & queries', () => {
       expect(prisma.classSession.findMany).not.toHaveBeenCalled();
     });
 
-    it('rejects date ranges exceeding 62 days without querying Prisma', async () => {
+    it('exports MAX_PUBLIC_DATE_RANGE_DAYS as 31', () => {
+      expect(MAX_PUBLIC_DATE_RANGE_DAYS).toBe(31);
+    });
+
+    it('accepts a 31-day range and sets end-of-day UTC on lte', async () => {
+      await getPublicSessions({
+        startDate: '2026-11-01',
+        endDate: '2026-12-02',
+      });
+      const whereDate = vi.mocked(prisma.classSession.findMany).mock.calls[0]?.[0]
+        ?.where?.date as { gte?: Date; lte?: Date } | undefined;
+      expect(whereDate?.gte?.toISOString()).toBe('2026-11-01T00:00:00.000Z');
+      expect(whereDate?.lte?.toISOString()).toBe('2026-12-02T23:59:59.999Z');
+    });
+
+    it('rejects date ranges exceeding 31 days (32 days) without querying Prisma', async () => {
       await expect(
-        getPublicSessions({ startDate: '2026-01-01', endDate: '2026-04-01' }),
+        getPublicSessions({ startDate: '2026-11-01', endDate: '2026-12-03' }),
       ).rejects.toThrow(PublicTimetableValidationError);
       expect(prisma.classSession.findMany).not.toHaveBeenCalled();
     });

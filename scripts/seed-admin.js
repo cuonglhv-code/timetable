@@ -49,6 +49,35 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
+export function getAdminSeedsFromEnv(env = process.env) {
+  const email = env.SEED_ADMIN_EMAIL?.trim();
+  const password = env.SEED_ADMIN_PASSWORD?.trim();
+  const name = env.SEED_ADMIN_NAME?.trim() || 'Jaxtina Admin';
+
+  if (!email || !password) {
+    throw new Error(
+      'Missing required environment variables: SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set.',
+    );
+  }
+
+  const admins = [{ email, password, name }];
+
+  const secondEmail = env.SEED_ADMIN_2_EMAIL?.trim();
+  const secondPassword = env.SEED_ADMIN_2_PASSWORD?.trim();
+  const secondName = env.SEED_ADMIN_2_NAME?.trim() || 'System Admin';
+
+  if (secondEmail || secondPassword) {
+    if (!secondEmail || !secondPassword) {
+      throw new Error(
+        'Both SEED_ADMIN_2_EMAIL and SEED_ADMIN_2_PASSWORD must be set when configuring a second admin.',
+      );
+    }
+    admins.push({ email: secondEmail, password: secondPassword, name: secondName });
+  }
+
+  return admins;
+}
+
 async function seedAdmin(prisma, email, password, name) {
   const hashedPassword = await bcrypt.hash(password, 10);
   
@@ -73,24 +102,21 @@ async function seedAdmin(prisma, email, password, name) {
       },
     });
     
-    console.log(`Admin account "${name}" created successfully!`);
-    console.log(`Email: ${email}`);
-    console.log(`Password: ${password}`);
+    console.log(`Admin account "${name}" created successfully (${email}).`);
   } catch (error) {
     console.error(`Failed to create admin account "${name}":`, error.message);
   }
 }
 
 async function main() {
+  const admins = getAdminSeedsFromEnv();
   console.log('[Seed] Connecting to database using Prisma Client & driver adapter...');
   const prisma = createPrismaClient();
 
   try {
-    // Seed school admin (default in local seed-admin.js)
-    await seedAdmin(prisma, 'admin@school.edu', 'Admin123!', 'System Admin');
-    console.log('--------------------------------------------------');
-    // Seed jaxtina admin (default in DEPLOYMENT.md)
-    await seedAdmin(prisma, 'admin@jaxtina.edu', 'admin123', 'Jaxtina Admin');
+    for (const admin of admins) {
+      await seedAdmin(prisma, admin.email, admin.password, admin.name);
+    }
   } catch (error) {
     console.error('[Seed Error] Critical error during seeding:', error);
     process.exit(1);
@@ -99,4 +125,9 @@ async function main() {
   }
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error('[Seed Error]', error.message);
+    process.exit(1);
+  });
+}

@@ -92,13 +92,18 @@ describe('Phase 2 public timetable API endpoints', () => {
     expect(body.meta.count).toBe(1);
   });
 
-  it('returns 400 for a date range over 31 days', async () => {
-    const req = new NextRequest(
-      'http://localhost/api/timetable/public?from=2026-11-01&to=2026-12-15',
+  it('returns 200 for a 31-day range and 400 for a 32-day range', async () => {
+    const okReq = new NextRequest(
+      'http://localhost/api/timetable/public?from=2026-11-01&to=2026-12-02',
     );
-    const res = await publicRoute.GET(req);
-    expect(res.status).toBe(400);
-    expect(prisma.classSession.findMany).not.toHaveBeenCalled();
+    const okRes = await publicRoute.GET(okReq);
+    expect(okRes.status).toBe(200);
+
+    const badReq = new NextRequest(
+      'http://localhost/api/timetable/public?from=2026-11-01&to=2026-12-03',
+    );
+    const badRes = await publicRoute.GET(badReq);
+    expect(badRes.status).toBe(400);
   });
 
   it('returns 400 for invalid dates, partial date ranges, or empty filter IDs', async () => {

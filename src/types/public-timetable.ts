@@ -14,6 +14,12 @@
  * @module types/public-timetable
  */
 
+/**
+ * Single source of truth for the maximum inclusive span (in days) allowed
+ * on public timetable queries, routes, and client hooks.
+ */
+export const MAX_PUBLIC_DATE_RANGE_DAYS = 31;
+
 export interface PublicCentreDTO {
   id: string;
   name: string;

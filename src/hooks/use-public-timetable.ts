@@ -1,15 +1,15 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import type {
-  PublicCentreDTO,
-  PublicCourseDTO,
-  PublicRoomDTO,
-  PublicSessionDTO,
-  PublicTeacherDTO,
+import {
+  MAX_PUBLIC_DATE_RANGE_DAYS,
+  type PublicCentreDTO,
+  type PublicCourseDTO,
+  type PublicRoomDTO,
+  type PublicSessionDTO,
+  type PublicTeacherDTO,
 } from '@/types/public-timetable';
 
-export const MAX_PUBLIC_RANGE_DAYS = 31;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -57,7 +57,7 @@ export function isValidPublicDateRange(from: string, to: string): boolean {
     return false;
   }
   const diffDays = (end.getTime() - start.getTime()) / MS_PER_DAY;
-  return diffDays >= 0 && diffDays <= MAX_PUBLIC_RANGE_DAYS;
+  return diffDays >= 0 && diffDays <= MAX_PUBLIC_DATE_RANGE_DAYS;
 }
 
 export function usePublicTimetableFilters() {
@@ -82,7 +82,7 @@ export function usePublicTimetable(params: PublicTimetableQueryParams) {
     enabled: validRange,
     queryFn: async () => {
       if (!isValidPublicDateRange(params.from, params.to)) {
-        throw new Error(`Date range must be valid and at most ${MAX_PUBLIC_RANGE_DAYS} days`);
+        throw new Error(`Date range must be valid and at most ${MAX_PUBLIC_DATE_RANGE_DAYS} days`);
       }
 
       const qs = new URLSearchParams();

@@ -10,12 +10,13 @@
 
 import { prisma } from '@/lib/prisma';
 import { formatDate } from '@/lib/utils';
-import type {
-  PublicFilterOptions,
-  PublicSessionDTO,
+import {
+  MAX_PUBLIC_DATE_RANGE_DAYS,
+  type PublicFilterOptions,
+  type PublicSessionDTO,
 } from '@/types/public-timetable';
 
-export const MAX_PUBLIC_DATE_RANGE_DAYS = 62;
+export { MAX_PUBLIC_DATE_RANGE_DAYS };
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -151,7 +152,10 @@ export function validatePublicDateRange(
     );
   }
 
-  return { start, end };
+  const endOfDay = new Date(end);
+  endOfDay.setUTCHours(23, 59, 59, 999);
+
+  return { start, end: endOfDay };
 }
 
 function nonEmpty(value: string | undefined): string | undefined {

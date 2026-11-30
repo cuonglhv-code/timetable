@@ -129,21 +129,28 @@ async function main() {
       teachers.push(teacher);
     }
 
-    console.log('[Seed] Seeding Admin accounts if missing...');
-    const hashedPass = await bcrypt.hash('admin123', 10);
-    const existingAdmin = await prisma.user.findUnique({ where: { email: 'admin@jaxtina.edu' } });
+    console.log('[Seed] Checking Admin account...');
+    const existingAdmin = await prisma.user.findFirst({ where: { role: 'CENTRAL_ADMIN' } });
     if (!existingAdmin) {
+      const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+      const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+      const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'Jaxtina Admin';
+      if (!adminEmail || !adminPassword) {
+        console.error('[Error] No CENTRAL_ADMIN user found. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to create one.');
+        process.exit(1);
+      }
+      const hashedPass = await bcrypt.hash(adminPassword, 10);
       await prisma.user.create({
         data: {
           id: generateId(),
-          email: 'admin@jaxtina.edu',
+          email: adminEmail,
           password: hashedPass,
-          name: 'Jaxtina Admin',
+          name: adminName,
           role: 'CENTRAL_ADMIN',
           isActive: true
         }
       });
-      console.log('Created admin account: admin@jaxtina.edu / admin123');
+      console.log(`Created admin account: ${adminEmail}`);
     }
 
     console.log('[Seed] Scheduling mock class sessions for the current week...');

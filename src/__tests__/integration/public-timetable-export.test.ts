@@ -88,13 +88,18 @@ describe('GET /api/timetable/public/export', () => {
     expect(csv).not.toContain('0901234567');
   });
 
-  it('returns 400 when date range exceeds 31 days', async () => {
-    const req = new NextRequest(
-      'http://localhost/api/timetable/public/export?from=2026-11-01&to=2026-12-15',
+  it('returns 200 for a 31-day range and 400 for a 32-day range', async () => {
+    const okReq = new NextRequest(
+      'http://localhost/api/timetable/public/export?from=2026-11-01&to=2026-12-02',
     );
-    const res = await exportRoute.GET(req);
-    expect(res.status).toBe(400);
-    expect(prisma.classSession.findMany).not.toHaveBeenCalled();
+    const okRes = await exportRoute.GET(okReq);
+    expect(okRes.status).toBe(200);
+
+    const badReq = new NextRequest(
+      'http://localhost/api/timetable/public/export?from=2026-11-01&to=2026-12-03',
+    );
+    const badRes = await exportRoute.GET(badReq);
+    expect(badRes.status).toBe(400);
   });
 
   it('does not export POST, PATCH, or DELETE', () => {

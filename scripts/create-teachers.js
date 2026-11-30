@@ -63,8 +63,14 @@ const firstNames = ['James', 'Sarah', 'Minh', 'Thu', 'David', 'Emma', 'Hoang', '
 const lastNames = ['Smith', 'Nguyen', 'Johnson', 'Tran', 'Miller', 'Pham', 'Brown', 'Le', 'Davis', 'Vu'];
 
 async function main() {
+  const teacherPassword = process.env.SEED_TEACHER_PASSWORD?.trim();
+  if (!teacherPassword) {
+    console.error('[Error] SEED_TEACHER_PASSWORD must be set in your environment or .env file.');
+    process.exit(1);
+  }
+
   const prisma = createPrismaClient();
-  const hashedPassword = await bcrypt.hash('Teacher123!', 10);
+  const hashedPassword = await bcrypt.hash(teacherPassword, 10);
 
   try {
     const centres = await prisma.centre.findMany();
